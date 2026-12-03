@@ -683,8 +683,8 @@ h1, h2, h3, .brand, .result-copy strong, .timeline-date strong { font-family: va
 
 /* ───────────────────────── Entrada por nombre ───────────────────────── */
 .name-search { margin-bottom: 14px; cursor: text; }
-.name-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: min(46vh, 380px); overflow-y: auto; margin: 0 -4px 18px; padding: 4px; }
-.name-option { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid #f0dfd6; border-radius: 14px; background: #fff; color: var(--ink); text-align: left; font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.name-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 16px; }
+.name-option { min-width: 0; display: flex; align-items: center; gap: 9px; padding: 5px 10px; border: 1px solid #f0dfd6; border-radius: 14px; background: #fff; color: var(--ink); text-align: left; font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color .18s ease, background .18s ease, transform .18s ease; }
 .name-option:hover { border-color: #e9b6a7; background: #fffaf6; transform: translateY(-1px); }
 .name-option .avatar { border-width: 0; box-shadow: none; }
 .name-option-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -694,4 +694,13 @@ h1, h2, h3, .brand, .result-copy strong, .timeline-date strong { font-family: va
 .auth-card .auth-error { margin-bottom: 14px; }
 .auth-enter { width: 100%; }
 .auth-enter:disabled { opacity: .55; cursor: not-allowed; transform: none; box-shadow: none; }
-@media (max-width: 420px) { .name-list { grid-template-columns: 1fr; max-height: 50vh; } }
+@media (max-width: 420px) { .name-list { grid-template-columns: 1fr; } }
+.auth-shell:has(.name-list) .auth-card { width: min(100%, 500px); }
+.name-option .avatar-small { width: 28px; height: 28px; font-size: 10px; }
+@media (min-width: 861px) {
+  .auth-aside { position: sticky; top: 0; height: 100vh; }
+  .auth-panel { padding-top: 24px; padding-bottom: 24px; }
+}
+.auth-shell:has(.name-list) .auth-card h2 { font-size: 30px; }
+.auth-shell:has(.name-list) .auth-description { margin: 8px 0 16px; }
+.auth-shell:has(.name-list) .name-search { height: 42px; margin-bottom: 12px; }
