@@ -8,6 +8,7 @@ const CURRENCIES = new Set(['COP', 'MXN', 'USD', 'EUR', 'ARS', 'CLP', 'PEN'])
 export async function POST(request: Request) {
   const me = await getCurrentUser()
   if (!me) return jsonError('Inicia sesión para continuar', 401)
+  if (!me.isOrganizer) return jsonError('Solo quien organiza puede cambiar el presupuesto', 403)
   const body = await readJson(request)
   if (!body) return jsonError('Solicitud inválida', 400)
 
@@ -19,8 +20,6 @@ export async function POST(request: Request) {
     return jsonError('El máximo debe ser igual o mayor que el mínimo', 400)
   }
 
-  const repo = db()
-  if ((await repo.organizerId()) !== me.id) return jsonError('Solo quien organiza puede cambiar el presupuesto', 403)
-  await repo.setBudget({ minimum, maximum, currency })
+  await db().setBudget({ minimum, maximum, currency })
   return NextResponse.json({ ok: true })
 }

@@ -1,5 +1,6 @@
 import { AuthScreen } from '@/components/auth-screen'
 import { SecretSantaDashboard } from '@/components/secret-santa-dashboard'
+import { PARTICIPANTS } from '@/lib/participants'
 import { getCurrentUser } from '@/lib/server/auth'
 import { db } from '@/lib/server/db'
 
@@ -8,12 +9,9 @@ export const dynamic = 'force-dynamic'
 
 export default async function Page() {
   const me = await getCurrentUser()
-  if (!me) return <AuthScreen />
+  if (!me) return <AuthScreen participants={PARTICIPANTS} />
 
   const repo = db()
-  const [participants, drawDone, budget] = await Promise.all([repo.listParticipants(), repo.isDrawDone(), repo.getBudget()])
-  const current = participants.find((person) => person.id === me.id)
-  if (!current) return <AuthScreen />
-
-  return <SecretSantaDashboard me={current} participants={participants} drawDone={drawDone} budget={budget} />
+  const [drawDone, budget] = await Promise.all([repo.isDrawDone(), repo.getBudget()])
+  return <SecretSantaDashboard me={me} participants={PARTICIPANTS} drawDone={drawDone} budget={budget} />
 }

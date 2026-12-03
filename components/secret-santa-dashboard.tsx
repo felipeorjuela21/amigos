@@ -15,10 +15,8 @@ import {
   LockKeyhole,
   LogOut,
   Menu,
-  Plus,
   RotateCcw,
   Send,
-  Shuffle,
   Sparkles,
   UsersRound,
   Wallet,
@@ -83,7 +81,6 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
   const isOrganizer = me.isOrganizer
-  const organizer = participants.find((person) => person.isOrganizer)
   const firstName = (person: PublicParticipant) => person.name.split(' ')[0]
 
   const notify = (message: string) => {
@@ -108,26 +105,16 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
   })
 
   const copyInvite = () => {
-    if (drawDone) {
-      notify('El sorteo ya se hizo: para sumar a alguien hay que reiniciarlo')
-      return
-    }
     navigator.clipboard?.writeText(window.location.origin).catch(() => undefined)
-    notify('Enlace copiado: compártelo para que cada quien cree su cuenta')
+    notify('Enlace copiado: cada quien entra escogiendo su nombre')
   }
 
-  const makeDraw = () => run(async () => {
-    await postJson('/api/draw', { action: 'draw' })
-    notify('¡Sorteo hecho! Ya cada quien puede ver su amigo secreto')
-    router.refresh()
-  })
-
   const resetDraw = () => {
-    if (!window.confirm('¿Reiniciar el sorteo? Los resultados actuales se borrarán y habrá que sortear de nuevo.')) return
+    if (!window.confirm('¿Reiniciar el sorteo? Los resultados de todos se borrarán y el próximo que revele hará un sorteo nuevo.')) return
     run(async () => {
       await postJson('/api/draw', { action: 'reset' })
       setSecret(null)
-      notify('Sorteo reiniciado. Ya pueden entrar personas nuevas')
+      notify('Sorteo reiniciado. El próximo que revele hará uno nuevo')
       router.refresh()
     })
   }
@@ -137,6 +124,7 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
     const data = await response.json().catch(() => ({}))
     if (!response.ok) throw new Error(data.error ?? 'No pudimos ver tu resultado')
     setSecret(data.receiver)
+    if (!drawDone) router.refresh()
   })
 
   const openBudgetForm = () => {
@@ -168,11 +156,6 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
     { label: 'Calendario', icon: CalendarDays },
   ]
 
-  const hero = drawDone
-    ? { kicker: 'TU SORPRESA TE ESPERA', text: <>Tu persona especial ya fue elegida.<br />¿Lista para descubrirla?</> }
-    : isOrganizer
-      ? { kicker: 'TODO LISTO PARA SORTEAR', text: <>Cuando estén todos, haz el sorteo.<br />Cada quien verá solo su resultado.</> }
-      : { kicker: 'ESPERANDO EL SORTEO', text: <>Ya estás en la ronda.<br />{organizer ? `${firstName(organizer)} hará el sorteo muy pronto.` : 'El sorteo se hará muy pronto.'}</> }
 
   return (
     <main className="app-shell">
@@ -203,7 +186,7 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
         <div className="sidebar-bottom">
           <div className="profile-row">
             <Avatar participant={me} size="small" />
-            <span className="profile-copy"><strong>{me.name}</strong><small>{me.email}</small></span>
+            <span className="profile-copy"><strong>{me.name}</strong><small>{isOrganizer ? 'Organiza la ronda' : 'En la ronda'}</small></span>
             <button className="icon-button" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={logout} disabled={busy}><LogOut size={17} /></button>
           </div>
         </div>
@@ -216,7 +199,7 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
           <div className="breadcrumb"><span>Mis rondas</span><ChevronRight size={14} /><strong>La ronda bonita</strong></div>
           <div className="top-actions">
             {isOrganizer && <span className="demo-status"><Crown size={13} /> Organizas la ronda</span>}
-            <button className="icon-button notification-button" aria-label="Notificaciones" onClick={() => notify(drawDone ? 'El sorteo ya está hecho' : 'Aún no se ha hecho el sorteo')}><Bell size={18} />{drawDone && <i />}</button>
+            <button className="icon-button notification-button" aria-label="Notificaciones" onClick={() => notify(drawDone ? 'El sorteo ya está hecho: revela tu amigo secreto' : 'El sorteo se hará cuando alguien revele su resultado')}><Bell size={18} />{drawDone && <i />}</button>
             <button className="logout-button" onClick={logout} disabled={busy}><LogOut size={15} /> <span>Salir</span></button>
           </div>
         </header>
@@ -230,16 +213,11 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
 
             <section className="hero-card" aria-labelledby="gift-heading">
               <div className="hero-copy">
-                <div className="hero-kicker"><span className="live-dot" /> {hero.kicker}</div>
+                <div className="hero-kicker"><span className="live-dot" /> TU SORPRESA TE ESPERA</div>
                 <h2 id="gift-heading">Un detalle secreto,<br /><span>hecho con cariño.</span></h2>
-                <p>{hero.text}</p>
-                {drawDone && <button className="reveal-button" onClick={revealSecret} disabled={busy}>{secret ? 'Ver mi amigo secreto' : 'Revelar mi amigo secreto'}<ArrowRight size={16} /></button>}
-                {!drawDone && isOrganizer && <button className="reveal-button" onClick={makeDraw} disabled={busy || participants.length < 2}><Shuffle size={16} /> Hacer el sorteo ({participants.length})</button>}
-                {!drawDone && !isOrganizer && <button className="reveal-button" disabled>Aún no hay sorteo</button>}
-                <div className="private-note">
-                  <LockKeyhole size={13} />
-                  {!drawDone && isOrganizer && participants.length < 2 ? 'Se necesitan al menos dos personas para sortear' : 'Solo tú puedes ver tu resultado'}
-                </div>
+                <p>Tu persona especial te está esperando.<br />¿Lista para descubrirla?</p>
+                <button className="reveal-button" onClick={revealSecret} disabled={busy}>{busy ? 'Un momento…' : secret ? 'Ver mi amigo secreto' : 'Revelar mi amigo secreto'}<ArrowRight size={16} /></button>
+                <div className="private-note"><LockKeyhole size={13} /> Solo tú puedes ver tu resultado</div>
                 {drawDone && isOrganizer && <button className="text-link reset-link" onClick={resetDraw} disabled={busy}><RotateCcw size={13} /> Reiniciar sorteo</button>}
               </div>
               <div className="hero-visual"><GiftScene /><div className="gift-tag"><span>con cariño</span><Heart size={12} fill="currentColor" /></div></div>
@@ -256,7 +234,7 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
               <article className="detail-card date-card">
                 <div className="detail-card-top"><span className="detail-icon date-icon"><CalendarDays size={17} /></span><span className="detail-tag">FALTA POQUITO</span></div>
                 <p className="eyebrow">DÍA DEL REGALO</p><h3>24 <span>dic</span></h3><p className="detail-sub">6:00 p. m. · Intercambio de regalos</p>
-                <div className="card-divider" /><div className="mini-avatars">{participants.slice(0, 4).map((person) => <Avatar key={person.id} participant={person} size="small" />)}{participants.length > 4 && <span className="avatar-extra">+{participants.length - 4}</span>}<span className="attending-label">{participants.length} {participants.length === 1 ? 'se apuntó' : 'se apuntaron'}</span></div>
+                <div className="card-divider" /><div className="mini-avatars">{participants.slice(0, 4).map((person) => <Avatar key={person.id} participant={person} size="small" />)}{participants.length > 4 && <span className="avatar-extra">+{participants.length - 4}</span>}<span className="attending-label">{participants.length} en la ronda</span></div>
               </article>
               <article className="detail-card gift-day-card">
                 <div className="detail-card-top"><span className="detail-icon event-gift-icon"><Gift size={17} /></span><span className="detail-tag tag-sweets">UNA SOLA FECHA</span></div>
@@ -275,8 +253,8 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
             <section className="people-section">
               <SectionHeading eyebrow="EL CÍRCULO" title="La pandilla" action={<button className="text-link people-link" onClick={() => setActiveTab('Participantes')}>Ver a todos <ArrowRight size={14} /></button>} />
               <div className="people-strip">
-                {participants.slice(0, 4).map((person) => <motion.div layout key={person.id} className="person-chip"><Avatar participant={person} /><span><strong>{firstName(person)}</strong><small>{person.id === me.id ? 'Eres tú' : person.isOrganizer ? 'Organiza' : 'Ya se apuntó'}</small></span><Check className="person-check" size={15} /></motion.div>)}
-                <button className="add-person-chip" onClick={copyInvite}><span><Plus size={18} /></span><strong>Invitar a alguien</strong></button>
+                {participants.slice(0, 4).map((person) => <motion.div layout key={person.id} className="person-chip"><Avatar participant={person} /><span><strong>{person.name}</strong><small>{person.id === me.id ? 'Eres tú' : person.isOrganizer ? 'Organiza' : 'En la ronda'}</small></span><Check className="person-check" size={15} /></motion.div>)}
+                <button className="add-person-chip" onClick={() => setActiveTab('Participantes')}><span><UsersRound size={18} /></span><strong>Ver a los {participants.length}</strong></button>
               </div>
             </section>
 
@@ -284,12 +262,12 @@ export function SecretSantaDashboard({ me, participants, drawDone, budget }: Pro
           </>}
 
           {activeTab === 'Participantes' && <section className="inner-page">
-            <SectionHeading eyebrow="TU CÍRCULO" title="Participantes" action={<button className="primary-action" onClick={copyInvite}><Send size={16} /> Invitar</button>} />
-            <p className="inner-intro">Cada persona entra con su propia cuenta. El sorteo es privado para cada quien.</p>
+            <SectionHeading eyebrow="TU CÍRCULO" title="Participantes" action={<button className="primary-action" onClick={copyInvite}><Send size={16} /> Compartir enlace</button>} />
+            <p className="inner-intro">Las {participants.length} personas de la ronda. Cada quien entra con su nombre y ve solo su resultado.</p>
             <div className="participants-list">
               {participants.map((person) => <div className="participant-row" key={person.id}>
                 <Avatar participant={person} />
-                <div className="participant-info"><strong>{person.name}{person.id === me.id && <em className="you-tag"> · tú</em>}</strong><span>{person.email}</span></div>
+                <div className="participant-info"><strong>{person.name}{person.id === me.id && <em className="you-tag"> · tú</em>}</strong></div>
                 {person.isOrganizer ? <span className="joined-pill organizer-pill"><Crown size={13} /> Organiza</span> : <span className="joined-pill"><Check size={13} /> En la ronda</span>}
               </div>)}
             </div>
