@@ -21,13 +21,14 @@ const NAMES = [
   'Carlos Mario Arciniegas',
   'Luis Medardo',
   'Audrey Hanrryr',
+  'Juanita',
 ]
 
 const COLORS = ['rose', 'sage', 'butter', 'blue', 'lilac']
 
 /** "Julián Marín" -> "julian marin": para buscar sin importar tildes ni mayúsculas. */
 export function simplify(text: string) {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 }
 
 const toId = (name: string) => simplify(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
